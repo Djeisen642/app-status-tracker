@@ -41,6 +41,10 @@ reqwest = { version = "0.13", default-features = false, features = ["native-tls"
 # Desktop-only: the plugin doesn't build for mobile targets.
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
 tauri-plugin-single-instance = "2"
+# Writes the HKCU Run value that launches this copy at login. Already in the
+# lockfile (reqwest uses it for the system proxy), so this adds no crate.
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.6.1"
 
 [dev-dependencies]
 serde_json = "1"
