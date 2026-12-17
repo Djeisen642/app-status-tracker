@@ -21,6 +21,16 @@ const CURSOR_INCIDENT = readFileSync(
 );
 
 /**
+ * Real: Phaxio's summary.json as served on 2026-12-17. Outbound Faxing
+ * `degraded_performance`, indicator `minor`, no open incident, and `showcase:
+ * false` on every component, including the ones the page itself lists.
+ */
+const PHAXIO_DEGRADED = readFileSync(
+  new URL('../../../fixtures/statuspage/phaxio-2026-12-17-degraded.json', import.meta.url),
+  'utf8',
+);
+
+/**
  * The real capture with some values changed.
  *
  * SYNTHETIC. Only for exercising the mapping tables with Statuspage's
@@ -108,6 +118,58 @@ describe('parseStatuspageSummary, against the real Cursor incident', () => {
     const snapshot = parse(CURSOR_INCIDENT, ['Grok Bot']);
     expect(snapshot.level).toBe('degraded');
     expect(snapshot.incidents.map((incident) => incident.id)).toEqual(['bfcck6qks18q']);
+  });
+});
+
+describe('parseStatuspageSummary, against the real Phaxio degradation', () => {
+  it('counts components the page shows even when showcase is false', () => {
+    const snapshot = parse(PHAXIO_DEGRADED);
+
+    expect(snapshot.level).toBe('degraded');
+    expect(snapshot.components).toEqual([
+      { name: 'API', level: 'operational' },
+      { name: 'Inbound Faxing', level: 'operational' },
+      { name: 'Outbound Faxing', level: 'degraded' },
+      { name: 'Phone number provisioning', level: 'operational' },
+      { name: 'Web Console', level: 'operational' },
+      { name: 'Email Alerts', level: 'operational' },
+    ]);
+    expect(snapshot.incidents).toEqual([]);
+  });
+
+  it('does not count the group whose status only rolls up its children', () => {
+    const names = parse(PHAXIO_DEGRADED).components.map((component) => component.name);
+
+    expect(names).not.toContain('Phaxio');
+  });
+});
+
+describe('parseStatuspageSummary, banner components', () => {
+  it('skips a visit link written without a scheme, which is how GitHub writes its banner', () => {
+    const body = variant((summary) => {
+      (summary.components as unknown[]).push({
+        id: 'banner',
+        name: 'Visit status.example.com for more information',
+        status: 'major_outage',
+      });
+    });
+
+    const names = parse(body).components.map((component) => component.name);
+
+    expect(names).not.toContain('Visit status.example.com for more information');
+    expect(parse(body).level).toBe('operational');
+  });
+
+  it('keeps a real component whose name happens to mention a visit', () => {
+    const body = variant((summary) => {
+      (summary.components as unknown[]).push({
+        id: 'clinic',
+        name: 'Visit notes',
+        status: 'major_outage',
+      });
+    });
+
+    expect(parse(body).components).toContainEqual({ name: 'Visit notes', level: 'major' });
   });
 });
 
