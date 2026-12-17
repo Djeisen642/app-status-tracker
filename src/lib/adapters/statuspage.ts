@@ -7,8 +7,9 @@
  * quiet green.
  *
  * What has been observed, and what hasn't: `fixtures/statuspage/` holds real
- * captures (GitHub all-green, Cursor mid-incident). Each table below says which
- * of its values a capture has confirmed; the rest are Statuspage's documented
+ * captures (GitHub all-green, Cursor mid-incident, Phaxio degraded with
+ * `showcase: false` on every component). Each table below says which of its
+ * values a capture has confirmed; the rest are Statuspage's documented
  * vocabulary. An unrecognized value maps to `unknown` rather than being guessed.
  */
 
@@ -93,14 +94,17 @@ export function parseStatuspageSummary(body: string, watch?: readonly string[]):
   const components: { id: string; name: string; level: Level }[] = [];
   for (const component of json.components) {
     if (!isRecord(component)) continue;
-    const { id, name, status, group, showcase } = component;
+    const { id, name, status, group } = component;
     if (typeof id !== 'string' || typeof name !== 'string') continue;
     // A group is a container whose status rolls up its children, which are
     // listed separately; counting it too would double-count them.
     if (group === true) continue;
-    // Not shown on the page itself. GitHub uses one of these as a banner
-    // ("Visit www.githubstatus.com for more information"), not a service.
-    if (showcase === false) continue;
+    // A link the page lists as a component, not a service. GitHub's is
+    // "Visit www.githubstatus.com for more information". Phaxio sets
+    // `showcase: false` on every real component, so that flag cannot be the
+    // test: using it dropped Outbound Faxing and left the panel with a
+    // headline and nothing under it.
+    if (isBanner(name)) continue;
     if (wanted !== null && !wanted.has(name.trim().toLowerCase())) continue;
     components.push({ id, name, level: lookup(COMPONENT_LEVELS, status) });
   }
@@ -135,6 +139,17 @@ export function parseStatuspageSummary(body: string, watch?: readonly string[]):
       incidents,
     },
   };
+}
+
+/**
+ * A component that is really a link back to the status page, not a service.
+ *
+ * Statuspage has no field for that. `showcase: false` looked like one — GitHub
+ * sets it on its "Visit …" banner — but Phaxio sets it on every component it
+ * actually shows, so the name is what distinguishes the two.
+ */
+function isBanner(name: string): boolean {
+  return /^visit\s+\S+\.\S+/i.test(name.trim());
 }
 
 /** Does this incident name any of the watched components? */

@@ -39,11 +39,24 @@ const CURSOR_INCIDENT = readFileSync(
   'utf8',
 );
 
+/** Real: Phaxio degraded, with no open incident and showcase false on every component. */
+const PHAXIO_DEGRADED = readFileSync(
+  new URL('../../fixtures/statuspage/phaxio-2026-12-17-degraded.json', import.meta.url),
+  'utf8',
+);
+
 const CURSOR: ServiceConfig = {
   id: 'cursor',
   name: 'Cursor',
   kind: 'statuspage',
   pageUrl: 'https://status.cursor.com',
+};
+
+const PHAXIO: ServiceConfig = {
+  id: 'status.phaxio.com',
+  name: 'Phaxio',
+  kind: 'statuspage',
+  pageUrl: 'https://status.phaxio.com',
 };
 
 /** SYNTHETIC: the real capture with Actions set to a documented outage value. */
@@ -344,6 +357,22 @@ describe('rowView', () => {
       label: 'major outage',
       subtitle: 'Actions',
     });
+  });
+
+  it('names the degraded component when the page has no open incident', () => {
+    const state = applyFetch(
+      PHAXIO,
+      INITIAL_SERVICE,
+      { kind: 'response', status: 200, etag: null, url: apiUrl(PHAXIO), body: PHAXIO_DEGRADED },
+      0,
+    );
+
+    expect(rowView(state, 'online')).toEqual({
+      state: 'degraded',
+      label: 'degraded',
+      subtitle: 'Outbound Faxing',
+    });
+    expect(serviceAlert(PHAXIO, state)?.detail).toBe('Outbound Faxing');
   });
 });
 

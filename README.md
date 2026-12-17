@@ -39,9 +39,11 @@ once a minute while you're online:
 - **While you're offline, services are "on hold"**, and only the connection
   pops up. Blaming GitHub for your Wi-Fi is what this whole app exists to avoid.
 
-Every component on the page counts for now, and that is noisier than it
-sounds: the Cursor capture below was taken while only **Grok Bot** was
-degraded, which pops up "Cursor: degraded" for someone who only uses the IDE.
+Every real component on the page counts, whether or not Statuspage marks it
+`showcase`. A "Visit this page" link that a vendor lists as a component does
+not. That is noisier than it sounds: the Cursor capture below was taken while
+only **Grok Bot** was degraded, which pops up "Cursor: degraded" for someone
+who only uses the IDE.
 Choosing the components you care about is the fix; it is built and tested
 (watching only IDE and CLI stays green through that incident) and waits for
 the settings panel to have somewhere to live.
